@@ -14,18 +14,25 @@
   <div class="chip" id="scoreChip"><span class="lbl">المسافة</span><b id="score">٠</b><span class="unit">م</span></div>
   <div class="chip" id="bestChip"><span class="lbl">أحسن</span><b id="best">٠</b></div>
   <div class="chip coin" id="coinChip"><span class="lbl">عملات</span><b id="coins">٠</b></div>
+  <div class="chip heart" id="heartChip"><span class="lbl">ذكر</span><b id="hearts">٠</b></div>
   <div class="chip fps" id="fpsChip"><span class="lbl">FPS</span><b id="fps">—</b></div>
 </div>
 
 <div id="speedlines"></div>
 <div id="flash"></div>
 <button id="settingsBtn" aria-label="إعدادات">⚙</button>
+<button id="pauseBtn" aria-label="إيقاف مؤقت">⏸</button>
 <button id="dashBtn">انطلاقة</button>
 <div id="powerChip"><b id="powerName"></b><i id="powerBar"></i></div>
 
 <div id="settingsPanel">
   <div class="spBox">
     <h3>الإعدادات</h3>
+    <label for="sfxRange">صوت اللعب: <b id="sfxVal">70</b>%</label>
+    <input id="sfxRange" type="range" min="0" max="100" step="5" value="70">
+    <label for="musicRange">الموسيقى: <b id="musicVal">30</b>%</label>
+    <input id="musicRange" type="range" min="0" max="100" step="5" value="30">
+    <label class="swRow" for="musicToggle"><span>الموسيقى شغالة</span><input id="musicToggle" type="checkbox" checked></label>
     <label for="sensRange">حساسية السحب: <b id="sensVal">34</b> بكسل</label>
     <input id="sensRange" type="range" min="16" max="80" step="2" value="34">
     <p class="spHint">كل ما الرقم يقل، السحبة الصغيرة تكفي لتغيير الحارة.</p>
@@ -43,6 +50,10 @@
       <button id="startBtn">ابدأ الجري</button>
       <button id="levelsBtn" class="ghost">المستويات</button>
       <button id="charsBtn" class="ghost">الشخصيات</button>
+      <div class="startRow">
+        <button id="shopBtn" class="ghost small">المتجر</button>
+        <button id="achBtn" class="ghost small">الإنجازات</button>
+      </div>
     </div>
     <div class="hintline">الدرجة = المسافة بس. الصلاة مش نقاط.</div>
   </div>
@@ -53,6 +64,36 @@
     <h2 id="loseTitle">خبطت</h2>
     <p id="loseText">جرّب تاني.</p>
     <button id="retryBtn">تاني</button>
+  </div>
+</div>
+
+<div id="pauseCard" class="card">
+  <div class="cardBox">
+    <h2>وقفة</h2>
+    <p class="muted">اللعب واقف. ارجع لما تكون جاهز.</p>
+    <button id="resumeBtn">كمّل</button>
+    <button id="pauseRestartBtn" class="ghost">من الأول</button>
+    <button id="pauseSettingsBtn" class="ghost">الإعدادات</button>
+    <button id="pauseMenuBtn" class="ghost">القائمة الرئيسية</button>
+  </div>
+</div>
+
+<div id="shopCard" class="card">
+  <div class="cardBox">
+    <div class="brand">RUN TO PRAY</div>
+    <h2>المتجر</h2>
+    <p class="muted">العملات بتيجي من الجري بس. مفيش فلوس حقيقية ومفيش إعلانات.</p>
+    <div id="shopList" class="levelList"></div>
+    <button id="closeShop" class="ghost">رجوع</button>
+  </div>
+</div>
+
+<div id="achCard" class="card">
+  <div class="cardBox">
+    <div class="brand">RUN TO PRAY</div>
+    <h2>الإنجازات</h2>
+    <div id="achList" class="levelList"></div>
+    <button id="closeAch" class="ghost">رجوع</button>
   </div>
 </div>
 
@@ -92,6 +133,7 @@
 <script src="js/player.js"></script>
 <script src="js/world.js"></script>
 <script src="js/rewards.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>

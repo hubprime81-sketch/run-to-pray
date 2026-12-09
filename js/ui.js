@@ -22,7 +22,8 @@
         coins: $('coins'), powerChip: $('powerChip'), powerName: $('powerName'), powerBar: $('powerBar'),
         levels: $('levelCard'), levelList: $('levelList'), levelsBtn: $('levelsBtn'), closeLevels: $('closeLevels'),
         win: $('winCard'), winTitle: $('winTitle'), winText: $('winText'),
-        nextBtn: $('nextBtn'), againBtn: $('againBtn')
+        nextBtn: $('nextBtn'), againBtn: $('againBtn'),
+        chars: $('charCard'), charList: $('charList'), charsBtn: $('charsBtn'), closeChars: $('closeChars')
       };
       var saved = 34;
       try { saved = parseInt(localStorage.getItem('rtp-sensitivity'), 10) || 34; } catch (e) {}
@@ -80,9 +81,23 @@
       if (el.lose) el.lose.classList.remove('show');
       if (el.win) el.win.classList.remove('show');
       if (el.levels) el.levels.classList.remove('show');
+      if (el.chars) el.chars.classList.remove('show');
     },
 
     showLevels: function (on) { if (el.levels) el.levels.classList.toggle('show', !!on); },
+    showChars: function (on) { if (el.chars) el.chars.classList.toggle('show', !!on); },
+
+    buildChars: function (list, current, onPick) {
+      if (!el.charList) return;
+      el.charList.innerHTML = '';
+      list.forEach(function (c) {
+        var b = document.createElement('button');
+        b.className = 'lvBtn' + (c.key === current ? ' picked' : '');
+        b.innerHTML = '<b>' + (c.key === current ? '✓' : '•') + '</b><span>' + c.name + '<i class="cnote">' + c.note + '</i></span>';
+        b.addEventListener('click', function () { onPick(c.key); });
+        el.charList.appendChild(b);
+      });
+    },
 
     buildLevels: function (levels, unlocked, onPick) {
       if (!el.levelList) return;

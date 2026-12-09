@@ -1,0 +1,6 @@
+{
+  "appId": "com.hubprime81.runtopray",
+  "appName": "إلى الصلاة",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

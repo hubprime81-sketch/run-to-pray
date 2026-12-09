@@ -1,0 +1,11 @@
+{
+  "name": "run-to-pray",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RUN TO PRAY — إلى الصلاة",
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2"
+  }
+}

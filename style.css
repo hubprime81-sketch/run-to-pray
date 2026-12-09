@@ -94,3 +94,81 @@ button.ghost { background: transparent; border: 1px solid rgba(255,255,255,.35);
 .lvBtn.locked { opacity: .45; }
 .lvBtn.picked { border-color: #d8b25e; background: rgba(216,178,94,.18); }
 .lvBtn .cnote { display: block; font-size: 11px; opacity: .75; font-style: normal; margin-top: 2px; }
+
+/* ---------- Flow art ---------- */
+#readyCard {
+  padding: 0; align-items: stretch; justify-content: flex-end;
+  background: #0a1424 url('art/start.jpg') center top / cover no-repeat;
+}
+#readyCard .scrim {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(6,13,24,.78) 0%, rgba(6,13,24,.30) 26%, rgba(6,13,24,.18) 52%, rgba(6,13,24,.86) 82%, rgba(6,13,24,.96) 100%);
+}
+#readyCard .startInner {
+  position: relative; z-index: 2; width: 100%; padding: 22px 20px 26px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box;
+}
+.gameTitle {
+  margin: 0; font: 800 46px/1.1 Tahoma, "Segoe UI", sans-serif; letter-spacing: 1px;
+  color: #ffdf9e; text-shadow: 0 3px 18px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.25);
+}
+.startSub {
+  margin: 4px 0 10px; max-width: 330px; text-align: center;
+  color: #f2ead8; font: 500 14px/1.7 Tahoma, "Segoe UI", sans-serif; text-shadow: 0 2px 10px rgba(0,0,0,.8);
+}
+.startBtns { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 330px; }
+.startBtns button { width: 100%; }
+#readyCard .hintline { color: #e6dcc6; opacity: .85; text-shadow: 0 2px 8px rgba(0,0,0,.9); }
+
+.lvBtn.artLv, .lvBtn.artChar {
+  position: relative; overflow: hidden; height: 74px; padding: 0 12px;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  justify-content: flex-start; text-align: right;
+}
+.lvBtn.artChar { height: 104px; background-position: center 18%; }
+.lvBtn.artLv .lvScrim, .lvBtn.artChar .lvScrim {
+  position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(90deg, rgba(5,12,22,.92) 0%, rgba(5,12,22,.55) 55%, rgba(5,12,22,.15) 100%);
+}
+.lvBtn.artLv b, .lvBtn.artLv span, .lvBtn.artChar b, .lvBtn.artChar span { position: relative; z-index: 1; }
+.lvBtn .lock { position: absolute; z-index: 2; left: 10px; top: 50%; transform: translateY(-50%); font-size: 15px; }
+.lvBtn.locked { filter: grayscale(.85) brightness(.6); }
+.lvBtn.picked { border-color: #ffd54a; box-shadow: 0 0 0 2px rgba(255,213,74,.35) inset; }
+
+#winCard { background-color: #0a1424; background-size: cover; background-position: center; position: relative; }
+#winCard::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,13,24,.55), rgba(6,13,24,.92)); }
+#winCard .cardBox { position: relative; z-index: 2; }
+
+/* start-screen buttons keep the game's look (they are outside .cardBox) */
+.startBtns button {
+  padding: 15px; border-radius: 14px; border: none; cursor: pointer;
+  font: 700 17px/1 Tahoma, "Segoe UI", sans-serif; color: #12203a;
+  background: linear-gradient(180deg,#f2d68c,#d9b45a);
+  box-shadow: 0 8px 22px rgba(217,180,90,.3);
+}
+.startBtns button.ghost {
+  background: rgba(8,16,30,.55); color: #f4efe2;
+  border: 1px solid rgba(255,255,255,.4); box-shadow: none; font-weight: 600;
+}
+.startBtns button:active { transform: translateY(1px); }
+.startBtns button[disabled] { opacity: .55; }
+
+/* RTL: the readable side of the card art is the right edge */
+.lvBtn.artLv .lvScrim, .lvBtn.artChar .lvScrim {
+  background: linear-gradient(270deg, rgba(5,12,22,.94) 0%, rgba(5,12,22,.62) 45%, rgba(5,12,22,.12) 100%);
+}
+.lvBtn.artLv span, .lvBtn.artChar span { text-shadow: 0 2px 8px rgba(0,0,0,.9); }
+.lvBtn.locked { filter: grayscale(.6) brightness(.72); }
+
+/* labels sit on their own dark plate so they stay readable over any art */
+.lvBtn.artLv span, .lvBtn.artChar span {
+  background: rgba(5,12,22,.72); padding: 5px 11px; border-radius: 11px;
+  border: 1px solid rgba(255,255,255,.12); color: #fff;
+}
+.lvBtn.artLv b, .lvBtn.artChar b { flex: 0 0 auto; }
+
+/* character cards: keep the faces bright, put the name plate at the top */
+.lvBtn.artChar .lvScrim {
+  background: linear-gradient(270deg, rgba(5,12,22,.62) 0%, rgba(5,12,22,.22) 55%, rgba(5,12,22,.02) 100%);
+}
+.lvBtn.artChar { align-items: flex-start; padding-top: 10px; }

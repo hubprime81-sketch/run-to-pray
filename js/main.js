@@ -67,7 +67,9 @@
     fill.position.set(2.5, 3.2, -6);
     scene.add(fill);
 
-    player = new RTP.Player(scene);
+    var savedChar = 'yusuf';
+    try { savedChar = localStorage.getItem('rtp-char') || 'yusuf'; } catch (e) { savedChar = 'yusuf'; }
+    player = new RTP.Player(scene, savedChar);
     initDust();
 
     // The alley needs its brick / plaster / paving textures, so the city is built
@@ -88,10 +90,17 @@
 
     document.getElementById('startBtn').addEventListener('click', start);
     if (document.getElementById('levelsBtn')) document.getElementById('levelsBtn').addEventListener('click', function () {
+      UI.hideCards();
       UI.buildLevels(RTP.LEVELS, unlocked, pickLevel);
       UI.showLevels(true);
     });
-    if (document.getElementById('closeLevels')) document.getElementById('closeLevels').addEventListener('click', function () { UI.showLevels(false); });
+    if (document.getElementById('charsBtn')) document.getElementById('charsBtn').addEventListener('click', function () {
+      UI.hideCards();
+      UI.buildChars(RTP.CHARACTERS, player.key, pickCharacter);
+      UI.showChars(true);
+    });
+    if (document.getElementById('closeChars')) document.getElementById('closeChars').addEventListener('click', function () { UI.showChars(false); UI.showReady(); });
+    if (document.getElementById('closeLevels')) document.getElementById('closeLevels').addEventListener('click', function () { UI.showLevels(false); UI.showReady(); });
     if (document.getElementById('nextBtn')) document.getElementById('nextBtn').addEventListener('click', function () {
       if (levelIndex + 1 < RTP.LEVELS.length) { buildLevel(levelIndex + 1); start(); }
       else { UI.showReady(); }
@@ -196,6 +205,13 @@
     UI.setPower(null, 0);
     player.reset();
     UI.hideCards();
+    UI.showReady();
+  }
+
+  function pickCharacter(key) {
+    player.setCharacter(key);
+    try { localStorage.setItem('rtp-char', key); } catch (e) {}
+    UI.showChars(false);
     UI.showReady();
   }
 

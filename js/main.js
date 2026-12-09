@@ -10,6 +10,9 @@
   var scene, camera, renderer, clock, sun;
   var player, world, rewards = null;
   var shieldMesh = null, magnetRing = null, lastSerial = 0;
+  var skyU = null, levelIndex = 0, unlocked = 0;
+  var showcase = { x: 0, y: 1.2, z: -3.2 };
+  var fill = null;
   var state = {
     mode: 'ready', distance: 0, best: 0, dashReady: true,
     coinsRun: 0, bank: 0,
@@ -23,6 +26,7 @@
     RTP.setTHREE(T);
     RTP.setTHREEWorld(T);
     RTP.setTHREERewards(T);
+    if (RTP.setTHREECharacters) RTP.setTHREECharacters(T);
 
     var canvas = document.getElementById('scene');
     renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true });
@@ -37,7 +41,7 @@
     camera.position.set(0, C.cameraHeight, C.cameraBack);
 
     // sky dome
-    var skyU = { top: { value: new T.Color(RTP.COLORS.skyTop) }, bottom: { value: new T.Color(RTP.COLORS.skyBottom) } };
+    skyU = { top: { value: new T.Color(RTP.COLORS.skyTop) }, bottom: { value: new T.Color(RTP.COLORS.skyBottom) } };
     var sky = new T.Mesh(new T.SphereGeometry(260, 20, 14), new T.ShaderMaterial({
       uniforms: skyU,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -58,25 +62,41 @@
     scene.add(sun);
     scene.add(sun.target);
 
+    // fill light used only by the character showcase (the sun sits behind them)
+    fill = new T.DirectionalLight(0xfff2de, 0);
+    fill.position.set(2.5, 3.2, -6);
+    scene.add(fill);
+
     player = new RTP.Player(scene);
     initDust();
 
     // The alley needs its brick / plaster / paving textures, so the city is built
     // only once they arrive. Until then the loop just renders the sunrise sky.
+    initPowerFx();
     RTP.loadWorldTextures(function () {
       if (world) return;
-      world = new RTP.World(scene);
-      rewards = new RTP.Rewards(scene, world);
-      initPowerFx();
+      buildLevel(0);
+      UI.showReady();
     });
 
     UI.init();
     try { state.best = parseInt(localStorage.getItem('rtp-best'), 10) || 0; } catch (e) { state.best = 0; }
     try { state.bank = parseInt(localStorage.getItem('rtp-coins'), 10) || 0; } catch (e) { state.bank = 0; }
+    try { unlocked = parseInt(localStorage.getItem('rtp-unlocked'), 10) || 0; } catch (e) { unlocked = 0; }
     UI.setBest(state.best);
     UI.setScore(0);
 
     document.getElementById('startBtn').addEventListener('click', start);
+    if (document.getElementById('levelsBtn')) document.getElementById('levelsBtn').addEventListener('click', function () {
+      UI.buildLevels(RTP.LEVELS, unlocked, pickLevel);
+      UI.showLevels(true);
+    });
+    if (document.getElementById('closeLevels')) document.getElementById('closeLevels').addEventListener('click', function () { UI.showLevels(false); });
+    if (document.getElementById('nextBtn')) document.getElementById('nextBtn').addEventListener('click', function () {
+      if (levelIndex + 1 < RTP.LEVELS.length) { buildLevel(levelIndex + 1); start(); }
+      else { UI.showReady(); }
+    });
+    if (document.getElementById('againBtn')) document.getElementById('againBtn').addEventListener('click', start);
     document.getElementById('retryBtn').addEventListener('click', start);
     var dashBtn = document.getElementById('dashBtn');
     if (dashBtn) {
@@ -152,6 +172,55 @@
     canvas.addEventListener('pointercancel', endTouch);
   }
 
+  /* ---------------- levels ---------------- */
+  function applyLook(L) {
+    if (skyU) {
+      skyU.top.value.setHex(L.skyTop);
+      skyU.bottom.value.setHex(L.skyBottom);
+    }
+    if (scene.fog) scene.fog.color.setHex(L.fog);
+  }
+
+  function buildLevel(idx) {
+    var L = RTP.LEVELS[idx] || RTP.LEVELS[0];
+    levelIndex = idx;
+    if (world) scene.remove(world.group);
+    if (rewards) scene.remove(rewards.group);
+    world = new RTP.World(scene, L);
+    rewards = new RTP.Rewards(scene, world);
+    applyLook(L);
+    lastSerial = 0;
+    state.mode = 'ready';
+    state.distance = 0;
+    UI.setScore(0);
+    UI.setPower(null, 0);
+    player.reset();
+    UI.hideCards();
+    UI.showReady();
+  }
+
+  function pickLevel(i) {
+    buildLevel(i);
+    UI.showLevels(false);
+    start();
+  }
+
+  function win() {
+    if (state.mode !== 'running') return;
+    state.mode = 'won';
+    var L = RTP.LEVELS[levelIndex];
+    if (levelIndex + 1 > unlocked) {
+      unlocked = Math.min(RTP.LEVELS.length - 1, levelIndex + 1);
+      try { localStorage.setItem('rtp-unlocked', String(unlocked)); } catch (e) {}
+    }
+    try { localStorage.setItem('rtp-coins', String(state.bank)); } catch (e2) {}
+    if (L && L.arrival) {
+      UI.showVictory('وصلت المسجد', 'الحمد لله. المسجد قدامك — ادخل صلّي. الدرجة هنا مش نقاط.');
+    } else {
+      UI.showVictory('خلصت المستوى', (L ? L.name : '') + ' — ' + Math.floor(world.distance) + ' متر. المستوى اللي بعده فتح.');
+    }
+  }
+
   /* ---------------- powers ---------------- */
   function initPowerFx() {
     shieldMesh = new T.Mesh(new T.SphereGeometry(0.95, 16, 12),
@@ -202,6 +271,7 @@
   /* ---------------- state ---------------- */
   function start() {
     if (!world) return;
+    if (fill) fill.intensity = 0;
     state.mode = 'running';
     state.distance = 0;
     state.coinsRun = 0;
@@ -304,16 +374,28 @@
 
     if (!world) { renderer.render(scene, camera); return; }
 
+    if (state.mode === 'showcase') {
+      player.update(dt);
+      camera.position.set(showcase.x, showcase.y, showcase.z);
+      camera.lookAt(0, 1.02, 0);
+      renderer.render(scene, camera);
+      return;
+    }
+
     if (state.mode === 'running') {
-      var k = Math.min(1, world.distance / 900);
-      player.speed = C.startSpeed + (C.maxSpeed - C.startSpeed) * k;
+      var L = world.level || {};
+      var len = L.length || 900;
+      var s0 = L.startSpeed || C.startSpeed;
+      var s1 = L.maxSpeed || C.maxSpeed;
+      var k = Math.min(1, world.distance / len);
+      player.speed = s0 + (s1 - s0) * k;
       if (player.dashT > 0) player.speed += C.dashSpeedBonus;
       if (state.powers.speed > 0) player.speed *= 1.3;
       player.distance = world.distance;
       world.update(dt, player.speed);
 
       if (rewards) {
-        if (world.lastSpawn && world.lastSpawn.serial !== lastSerial) {
+        if (world.lastSpawn && world.lastSpawn.serial !== lastSerial && !(world.level && world.level.noCoins)) {
           lastSerial = world.lastSpawn.serial;
           rewards.spawnLine(world.lastSpawn.free, C.spawnStartZ, 5);
           if (lastSerial % 4 === 0) rewards.spawnPower(world.lastSpawn.free, C.spawnStartZ - 14);
@@ -322,6 +404,7 @@
       }
       var hit = world.collide(player);
       if (hit) lose(hit);
+      if (state.mode === 'running' && world.distance >= (world.level.length || 1e9)) win();
     }
     player.update(dt);
     updateDust(dt);
@@ -407,6 +490,23 @@
       return p.map(function (x) { return x.type + '@' + x.lane; });
     },
     ready: function () { return !!world; },
+    levels: function () { return RTP.LEVELS.map(function (l) { return l.name; }); },
+    gotoLevel: function (i) { buildLevel(i); return levelIndex; },
+    skipTo: function (m) { if (world) world.distance = m; return world ? world.distance : 0; },
+    showcase: function (key, pose, camX, camY, camZ) {
+      player.setCharacter(key);
+      state.mode = 'showcase';
+      player.forcePose = pose || 'idle';
+      showcase.x = camX === undefined ? 0 : camX;
+      showcase.y = camY === undefined ? 1.2 : camY;
+      showcase.z = camZ === undefined ? -3.2 : camZ;
+      if (fill) fill.intensity = 0.8;
+      UI.hideCards();
+      return player.key;
+    },
+    exitShowcase: function () { state.mode = 'ready'; player.forcePose = null; if (fill) fill.intensity = 0; UI.showReady(); return true; },
+    character: function () { return player.key; },
+    currentLevel: function () { return { index: levelIndex, name: RTP.LEVELS[levelIndex].name, unlocked: unlocked }; },
     spawnCoins: function (lane) { if (rewards) rewards.spawnLine(lane === undefined ? player.lane : lane, -9, 6); return true; },
     spawnPower: function (lane) { if (rewards) return rewards.spawnPower(lane === undefined ? player.lane : lane, -9); return null; },
     coinsInfo: function () {

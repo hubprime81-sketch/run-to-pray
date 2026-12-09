@@ -19,7 +19,10 @@
         dash: $('dashBtn'), settings: $('settingsBtn'),
         panel: $('settingsPanel'), sens: $('sensRange'), sensVal: $('sensVal'),
         closeSettings: $('closeSettings'),
-        coins: $('coins'), powerChip: $('powerChip'), powerName: $('powerName'), powerBar: $('powerBar')
+        coins: $('coins'), powerChip: $('powerChip'), powerName: $('powerName'), powerBar: $('powerBar'),
+        levels: $('levelCard'), levelList: $('levelList'), levelsBtn: $('levelsBtn'), closeLevels: $('closeLevels'),
+        win: $('winCard'), winTitle: $('winTitle'), winText: $('winText'),
+        nextBtn: $('nextBtn'), againBtn: $('againBtn')
       };
       var saved = 34;
       try { saved = parseInt(localStorage.getItem('rtp-sensitivity'), 10) || 34; } catch (e) {}
@@ -67,8 +70,38 @@
       el.flash.classList.add('on');
     },
 
-    showReady: function () { if (el.ready) el.ready.classList.add('show'); if (el.lose) el.lose.classList.remove('show'); },
-    hideCards: function () { if (el.ready) el.ready.classList.remove('show'); if (el.lose) el.lose.classList.remove('show'); },
+    showReady: function () {
+      if (el.ready) el.ready.classList.add('show');
+      if (el.lose) el.lose.classList.remove('show');
+      if (el.win) el.win.classList.remove('show');
+    },
+    hideCards: function () {
+      if (el.ready) el.ready.classList.remove('show');
+      if (el.lose) el.lose.classList.remove('show');
+      if (el.win) el.win.classList.remove('show');
+      if (el.levels) el.levels.classList.remove('show');
+    },
+
+    showLevels: function (on) { if (el.levels) el.levels.classList.toggle('show', !!on); },
+
+    buildLevels: function (levels, unlocked, onPick) {
+      if (!el.levelList) return;
+      el.levelList.innerHTML = '';
+      levels.forEach(function (lv, i) {
+        var b = document.createElement('button');
+        b.className = 'lvBtn' + (i > unlocked ? ' locked' : '');
+        b.innerHTML = '<b>' + (i + 1) + '</b><span>' + lv.name + '</span>';
+        if (i > unlocked) b.disabled = true;
+        else b.addEventListener('click', function () { onPick(i); });
+        el.levelList.appendChild(b);
+      });
+    },
+
+    showVictory: function (title, text) {
+      if (el.winTitle) el.winTitle.textContent = title;
+      if (el.winText) el.winText.textContent = text;
+      if (el.win) el.win.classList.add('show');
+    },
 
     showLose: function (title, text) {
       if (el.loseTitle) el.loseTitle.textContent = title || 'خبطت';

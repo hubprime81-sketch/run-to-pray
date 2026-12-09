@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1a33">
+<title>RUN TO PRAY — إلى الصلاة</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div class="chip" id="scoreChip"><span class="lbl">المسافة</span><b id="score">٠</b><span class="unit">م</span></div>
+  <div class="chip" id="bestChip"><span class="lbl">أحسن</span><b id="best">٠</b></div>
+  <div class="chip fps" id="fpsChip"><span class="lbl">FPS</span><b id="fps">—</b></div>
+</div>
+
+<div id="speedlines"></div>
+<div id="flash"></div>
+<button id="settingsBtn" aria-label="إعدادات">⚙</button>
+<button id="dashBtn">انطلاقة</button>
+
+<div id="settingsPanel">
+  <div class="spBox">
+    <h3>الإعدادات</h3>
+    <label for="sensRange">حساسية السحب: <b id="sensVal">34</b> بكسل</label>
+    <input id="sensRange" type="range" min="16" max="80" step="2" value="34">
+    <p class="spHint">كل ما الرقم يقل، السحبة الصغيرة تكفي لتغيير الحارة.</p>
+    <button id="closeSettings">تمام</button>
+  </div>
+</div>
+
+<div id="readyCard" class="card show">
+  <div class="cardBox">
+    <div class="brand">RUN TO PRAY</div>
+    <h1>إلى الصلاة</h1>
+    <p>الأذان أذّن. اجري للمسجد في تلات حارات.
+اسحب يمين/شمال تغيّر الحارة، اسحب لفوق تنط، واسحب لتحت تزحلق.
+على الكيبورد: الأسهم أو WASD، والمسافة للنطة.</p>
+    <button id="startBtn">ابدأ الجري</button>
+    <div class="hintline">الدرجة = المسافة بس. الصلاة مش نقاط.</div>
+  </div>
+</div>
+
+<div id="loseCard" class="card">
+  <div class="cardBox">
+    <h2 id="loseTitle">خبطت</h2>
+    <p id="loseText">جرّب تاني.</p>
+    <button id="retryBtn">تاني</button>
+  </div>
+</div>
+
+<div id="foot">برايم هب · إلى الصلاة</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/player.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

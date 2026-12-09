@@ -5,6 +5,7 @@
   'use strict';
   var C = RTP.CONFIG;
   var UI = RTP.UI;
+  var A = RTP.Audio;
   var T = null;
 
   var scene, camera, renderer, clock, sun;
@@ -15,9 +16,26 @@
   var fill = null;
   var state = {
     mode: 'ready', distance: 0, best: 0, dashReady: true,
-    coinsRun: 0, bank: 0,
+    coinsRun: 0, bank: 0, hearts: 0,
     powers: { magnet: 0, shield: 0, speed: 0, multiplier: 0 }
   };
+
+  // local progress: only what the player did in the game
+  var stats = { runs: 0, coins: 0, hearts: 0, wins: 0, best: 0 };
+  var owned = {};
+  var SHOP = [
+    { id: 'shield', name: 'بداية بدرع', desc: 'تبدأ كل جري وفيه درع بيحميك من خبطة واحدة', price: 300 },
+    { id: 'magnet', name: 'مغناطيس أطول', desc: 'المغناطيس بيفضل شغال ٣ ثواني زيادة', price: 250 },
+    { id: 'dash', name: 'انطلاقة أسرع', desc: 'الانطلاقة بترجع أسرع بـ ٣٠٪', price: 200 }
+  ];
+  var ACH = [
+    { id: 'run500', name: '٥٠٠ متر', desc: 'اجري ٥٠٠ متر في جري واحد', goal: 500 },
+    { id: 'run1000', name: 'كيلومتر', desc: 'اجري ١٠٠٠ متر في جري واحد', goal: 1000 },
+    { id: 'coins50', name: '٥٠ عملة', desc: 'اجمع ٥٠ عملة', goal: 50 },
+    { id: 'hearts5', name: '٥ أذكار', desc: 'التقط ٥ قلوب ذكر', goal: 5 },
+    { id: 'wins1', name: 'أول مسجد', desc: 'اوصل المسجد مرة', goal: 1 },
+    { id: 'level3', name: 'تالت حارة', desc: 'افتح المستوى التالت', goal: 2 }
+  ];
   var shake = 0, shakeT = 0, lastActionAt = 0;
   var camShake = { x: 0, y: 0 };
 
@@ -84,11 +102,17 @@
     });
 
     UI.init();
+    if (A) { A.init(); UI.syncAudio(); }
+    loadProgress();
     try { state.best = parseInt(localStorage.getItem('rtp-best'), 10) || 0; } catch (e) { state.best = 0; }
     try { state.bank = parseInt(localStorage.getItem('rtp-coins'), 10) || 0; } catch (e) { state.bank = 0; }
     try { unlocked = parseInt(localStorage.getItem('rtp-unlocked'), 10) || 0; } catch (e) { unlocked = 0; }
     UI.setBest(state.best);
     UI.setScore(0);
+    UI.setHearts(0);
+    UI.onSettingsToggle = settingsFreeze;
+
+    wireButtons();
 
     document.getElementById('startBtn').addEventListener('click', start);
     if (document.getElementById('levelsBtn')) document.getElementById('levelsBtn').addEventListener('click', function () {
@@ -122,6 +146,138 @@
     requestAnimationFrame(frame);
   }
 
+  /* ---------------- progress, shop, achievements ---------------- */
+  function loadProgress() {
+    try {
+      var s = JSON.parse(localStorage.getItem('rtp-stats') || '{}');
+      for (var k in stats) if (typeof s[k] === 'number') stats[k] = s[k];
+    } catch (e) {}
+    try {
+      var o = JSON.parse(localStorage.getItem('rtp-owned') || '[]');
+      for (var i = 0; i < o.length; i++) owned[o[i]] = true;
+    } catch (e2) {}
+  }
+
+  function saveProgress() {
+    try { localStorage.setItem('rtp-stats', JSON.stringify(stats)); } catch (e) {}
+    try { localStorage.setItem('rtp-coins', String(state.bank)); } catch (e2) {}
+  }
+
+  function saveOwned() {
+    var list = [];
+    for (var k in owned) if (owned[k]) list.push(k);
+    try { localStorage.setItem('rtp-owned', JSON.stringify(list)); } catch (e) {}
+  }
+
+  function wireButtons() {
+    var pb = document.getElementById('pauseBtn');
+    if (pb) pb.addEventListener('click', function () { pauseGame(); });
+    var rb = document.getElementById('resumeBtn');
+    if (rb) rb.addEventListener('click', function () { resumeGame(); });
+    var pr = document.getElementById('pauseRestartBtn');
+    if (pr) pr.addEventListener('click', function () { UI.showPause(false); start(); });
+    var ps = document.getElementById('pauseSettingsBtn');
+    if (ps) ps.addEventListener('click', function () { UI.toggleSettings(true); });
+    var pm = document.getElementById('pauseMenuBtn');
+    if (pm) pm.addEventListener('click', function () { backToMenu(); });
+    var sb = document.getElementById('shopBtn');
+    if (sb) sb.addEventListener('click', function () { openShop(); });
+    var cs = document.getElementById('closeShop');
+    if (cs) cs.addEventListener('click', function () { UI.showShop(false); UI.showReady(); });
+    var ab = document.getElementById('achBtn');
+    if (ab) ab.addEventListener('click', function () { openAch(); });
+    var ca = document.getElementById('closeAch');
+    if (ca) ca.addEventListener('click', function () { UI.showAch(false); UI.showReady(); });
+    // audio only starts after a real gesture
+    window.addEventListener('pointerdown', function () { if (A) A.unlock(); }, { once: true });
+    window.addEventListener('keydown', function () { if (A) A.unlock(); }, { once: true });
+  }
+
+  // opening the settings mid-run freezes the game; closing them resumes it
+  var settingsPaused = false;
+  function settingsFreeze(on) {
+    if (on) {
+      if (state.mode === 'running') { state.mode = 'paused'; settingsPaused = true; UI.pauseState(false); }
+    } else if (settingsPaused) {
+      settingsPaused = false;
+      if (state.mode === 'paused') { state.mode = 'running'; UI.pauseState(true); }
+    }
+  }
+
+  function pauseGame() {
+    if (state.mode !== 'running') return;
+    state.mode = 'paused';
+    UI.showPause(true);
+    UI.pauseState(false);
+    if (A) A.ui();
+  }
+
+  function resumeGame() {
+    if (state.mode !== 'paused') return;
+    UI.showPause(false);
+    state.mode = 'running';
+    UI.pauseState(true);
+    if (A) A.ui();
+  }
+
+  function backToMenu() {
+    UI.showPause(false);
+    if (world) world.reset();
+    if (rewards) rewards.reset();
+    state.mode = 'ready';
+    state.distance = 0;
+    state.hearts = 0;
+    UI.setHearts(0);
+    UI.setScore(0);
+    UI.setPower(null, 0);
+    player.reset();
+    saveProgress();
+    UI.showReady();
+  }
+
+  function openShop() {
+    UI.hideCards();
+    UI.buildShop(SHOP.map(function (it) {
+      return { id: it.id, name: it.name, desc: it.desc, price: it.price, owned: !!owned[it.id] };
+    }), state.bank, buyItem);
+    UI.showShop(true);
+    if (A) A.ui();
+  }
+
+  function buyItem(id) {
+    var it = null;
+    for (var i = 0; i < SHOP.length; i++) if (SHOP[i].id === id) it = SHOP[i];
+    if (!it || owned[id] || state.bank < it.price) { if (A) A.ui(); return false; }
+    state.bank -= it.price;
+    owned[id] = true;
+    saveOwned();
+    saveProgress();
+    if (A) A.power();
+    openShop();
+    return true;
+  }
+
+  function achRows() {
+    var rows = [];
+    for (var i = 0; i < ACH.length; i++) {
+      var a = ACH[i], val = 0, done = false;
+      if (a.id === 'run500' || a.id === 'run1000') { val = stats.best; done = stats.best >= a.goal; }
+      else if (a.id === 'coins50') { val = stats.coins; done = stats.coins >= a.goal; }
+      else if (a.id === 'hearts5') { val = stats.hearts; done = stats.hearts >= a.goal; }
+      else if (a.id === 'wins1') { val = stats.wins; done = stats.wins >= a.goal; }
+      else if (a.id === 'level3') { val = unlocked; done = unlocked >= a.goal; }
+      rows.push({ name: a.name, desc: a.desc, done: done, prog: done ? 'تم' : Math.min(val, a.goal) + '/' + a.goal });
+    }
+    return rows;
+  }
+
+  function openAch() {
+    UI.hideCards();
+    UI.buildAch(achRows());
+    UI.showAch(true);
+    if (A) A.ui();
+  }
+
   function resize() {
     var w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
@@ -137,13 +293,13 @@
     return true;
   }
 
-  function moveLeft() { if (state.mode !== 'running' || !guard()) return; player.changeLane(-1); }
-  function moveRight() { if (state.mode !== 'running' || !guard()) return; player.changeLane(1); }
-  function doJump() { if (state.mode !== 'running' || !guard()) return; player.jump(); }
-  function doSlide() { if (state.mode !== 'running' || !guard()) return; player.slide(); }
+  function moveLeft() { if (state.mode !== 'running' || !guard()) return; player.changeLane(-1); if (A) A.noise(0.09, 0.05, 1200, 700, 1.2); }
+  function moveRight() { if (state.mode !== 'running' || !guard()) return; player.changeLane(1); if (A) A.noise(0.09, 0.05, 1200, 700, 1.2); }
+  function doJump() { if (state.mode !== 'running' || !guard()) return; player.jump(); if (A) A.jump(); }
+  function doSlide() { if (state.mode !== 'running' || !guard()) return; player.slide(); if (A) A.slide(); }
   function doDash() {
     if (state.mode !== 'running') return;
-    if (player.dash()) { shake = Math.max(shake, 0.25); }
+    if (player.dash()) { shake = Math.max(shake, 0.25); if (owned.dash) player.dashCd = C.dashCooldown * 0.7; if (A) A.dash(); }
   }
 
   /* ---------------- input ---------------- */
@@ -157,7 +313,11 @@
         case 'ArrowUp': case 'w': case 'W': case ' ': doJump(); e.preventDefault(); break;
         case 'ArrowDown': case 's': case 'S': doSlide(); e.preventDefault(); break;
         case 'Shift': doDash(); break;
-        case 'Enter': if (state.mode !== 'running') start(); break;
+        case 'Escape': case 'p': case 'P':
+          if (state.mode === 'running') pauseGame();
+          else if (state.mode === 'paused') resumeGame();
+          break;
+        case 'Enter': if (state.mode !== 'running' && state.mode !== 'paused') start(); break;
       }
     });
 
@@ -226,6 +386,11 @@
   function win() {
     if (state.mode !== 'running') return;
     state.mode = 'won';
+    stats.wins += 1;
+    stats.best = Math.max(stats.best, Math.floor(world.distance));
+    saveProgress();
+    if (A) A.win();
+    UI.pauseState(false);
     var L = RTP.LEVELS[levelIndex];
     if (levelIndex + 1 > unlocked) {
       unlocked = Math.min(RTP.LEVELS.length - 1, levelIndex + 1);
@@ -259,10 +424,20 @@
       var add = state.powers.multiplier > 0 ? 2 : 1;
       state.coinsRun += add;
       state.bank += add;
+      stats.coins += add;
       UI.setCoins(state.coinsRun);
+      if (A) A.coin();
+    } else if (e.type === 'heart') {
+      state.hearts += 1;
+      stats.hearts += 1;
+      UI.setHearts(state.hearts);
+      if (A) A.voice();          // the user's own istighfar recording
+      burst(player.x, 1.1);
     } else if (e.type === 'power') {
-      state.powers[e.key] = e.dur;
+      var extra = (e.key === 'magnet' && owned.magnet) ? 3 : 0;
+      state.powers[e.key] = e.dur + extra;
       UI.setPower(e.label, 1);
+      if (A) A.power();
     }
   }
 
@@ -290,11 +465,17 @@
   /* ---------------- state ---------------- */
   function start() {
     if (!world) return;
+    if (A) A.unlock();
     if (fill) fill.intensity = 0;
     state.mode = 'running';
     state.distance = 0;
     state.coinsRun = 0;
+    state.hearts = 0;
+    stats.runs += 1;
     for (var k in state.powers) state.powers[k] = 0;
+    if (owned.shield) state.powers.shield = RTP.POWERS.shield.dur;
+    player.dashCd = 0;
+    UI.setHearts(0);
     lastSerial = 0;
     player.reset();
     world.reset();
@@ -304,6 +485,8 @@
     UI.setCoins(0);
     UI.setPower(null, 0);
     UI.setSpeedLines(false);
+    UI.pauseState(true);
+    saveProgress();
   }
 
   function lose(obstacle) {
@@ -322,6 +505,7 @@
     state.mode = 'lost';
     shake = 1;
     UI.flash();
+    if (A) A.hit();
     if (player.stumble) player.stumble();
     burst(player.x, 1.0);
     var best = Math.max(state.best, Math.floor(world.distance));
@@ -330,6 +514,8 @@
       try { localStorage.setItem('rtp-best', String(best)); } catch (e) {}
     }
     UI.setBest(state.best);
+    stats.best = Math.max(stats.best, best);
+    saveProgress();
     try { localStorage.setItem('rtp-coins', String(state.bank)); } catch (e2) {}
     var reason = 'خبطت في عائق.';
     if (obstacle && obstacle.kind === 'jump') reason = 'كان لازم تنط.';
@@ -385,13 +571,15 @@
   }
 
   /* ---------------- loop ---------------- */
-  var fpsAcc = 0, fpsFrames = 0;
+  var fpsAcc = 0, fpsFrames = 0, stepAcc = 0;
 
   function frame() {
     requestAnimationFrame(frame);
     var dt = Math.min(clock.getDelta(), 0.05);
 
     if (!world) { renderer.render(scene, camera); return; }
+
+    if (state.mode === 'paused') { renderer.render(scene, camera); return; }
 
     if (state.mode === 'showcase') {
       player.update(dt);
@@ -413,11 +601,16 @@
       player.distance = world.distance;
       world.update(dt, player.speed);
 
+      // footsteps: quiet, paced by how fast the runner is going
+      stepAcc += dt * Math.max(0.7, player.speed / (C.startSpeed || 11));
+      if (stepAcc > 0.34) { stepAcc = 0; if (A && player.onGround && !player.sliding) A.step(); }
+
       if (rewards) {
         if (world.lastSpawn && world.lastSpawn.serial !== lastSerial && !(world.level && world.level.noCoins)) {
           lastSerial = world.lastSpawn.serial;
           rewards.spawnLine(world.lastSpawn.free, C.spawnStartZ, 5);
           if (lastSerial % 4 === 0) rewards.spawnPower(world.lastSpawn.free, C.spawnStartZ - 14);
+          if (lastSerial % 3 === 0 && rewards.spawnHeart) rewards.spawnHeart((world.lastSpawn.free + 1) % 3, C.spawnStartZ - 26);
         }
         rewards.update(dt, player.speed, player, state.powers.magnet > 0, onPickup);
       }
@@ -533,7 +726,18 @@
       return rewards.coins.filter(function (c) { return c.active; })
         .map(function (c) { return { x: +c.x.toFixed(2), z: +c.z.toFixed(1) }; });
     },
-    givePower: function (k) { state.powers[k] = RTP.POWERS[k].dur; return state.powers[k]; }
+    givePower: function (k) { state.powers[k] = RTP.POWERS[k].dur; return state.powers[k]; },
+    pause: function () { pauseGame(); return state.mode; },
+    resume: function () { resumeGame(); return state.mode; },
+    hearts: function () { return state.hearts; },
+    audio: function () { return A ? A.state() : null; },
+    shop: function () { return SHOP.map(function (it) { return { id: it.id, price: it.price, owned: !!owned[it.id] }; }); },
+    buy: function (id) { return buyItem(id); },
+    setBank: function (n) { state.bank = n; saveProgress(); return state.bank; },
+    achievements: function () { return achRows(); },
+    stats: function () { return stats; },
+    heartInfo: function () { return rewards ? rewards.hearts.map(function (h) { return { a: h.active, x: +h.x.toFixed(2), z: +h.z.toFixed(1) }; }) : []; },
+    spawnHeart: function (lane) { return rewards ? rewards.spawnHeart(lane === undefined ? player.lane : lane, -9) : null; }
   };
 
   if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(init, 0);

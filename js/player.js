@@ -70,11 +70,23 @@
     };
   }
 
-  function Player(scene) {
-    this.rig = buildRunner();
+  function Player(scene, key) {
+    this.scene = scene;
+    this.key = key || 'yusuf';
+    this.rig = RTP.buildCharacter ? RTP.buildCharacter(this.key) : buildRunner();
     scene.add(this.rig.root);
     this.reset();
   }
+
+  Player.prototype.setCharacter = function (key) {
+    if (!RTP.buildCharacter || key === this.key) return false;
+    this.scene.remove(this.rig.root);
+    this.key = key;
+    this.rig = RTP.buildCharacter(key);
+    this.scene.add(this.rig.root);
+    this.reset();
+    return true;
+  };
 
   Player.prototype.reset = function () {
     this.lane = 1;
@@ -160,6 +172,43 @@
 
   Player.prototype.animate = function (dt) {
     var r = this.rig;
+
+    if (this.forcePose === 'idle') {
+      this.animT += dt * 1.6;
+      var b0 = Math.sin(this.animT) * 0.02;
+      r.root.position.set(this.x, this.y + b0 * 0.4, 0);
+      r.shadow.position.y = 0.02;
+      r.body.position.y = b0;
+      r.body.rotation.x = 0.02;
+      r.body.rotation.z = 0;
+      r.legL.rotation.x = 0.02; r.legR.rotation.x = -0.02;
+      r.kneeL.rotation.x = 0.05; r.kneeR.rotation.x = 0.05;
+      r.armL.rotation.x = 0.08 + b0; r.armR.rotation.x = 0.08 - b0;
+      r.armL.rotation.z = 0.06; r.armR.rotation.z = -0.06;
+      r.elbowL.rotation.x = -0.18; r.elbowR.rotation.x = -0.18;
+      return;
+    }
+
+    if (this.forcePose === 'run') {
+      this.animT += dt * 12;
+      r.root.position.set(this.x, this.y, 0);
+      r.shadow.position.y = 0.02 - this.y;
+      r.shadow.material.opacity = 0.3;
+      var sr = Math.sin(this.animT), ampR = 0.95;
+      r.body.position.y = Math.abs(Math.cos(this.animT)) * 0.035;
+      r.body.rotation.x = 0.16;
+      r.body.rotation.z = 0;
+      r.legL.rotation.x = sr * ampR;
+      r.legR.rotation.x = -sr * ampR;
+      r.kneeL.rotation.x = Math.max(0, -sr) * 1.1;
+      r.kneeR.rotation.x = Math.max(0, sr) * 1.1;
+      r.armL.rotation.x = -sr * 0.9;
+      r.armR.rotation.x = sr * 0.9;
+      r.armL.rotation.z = 0.05; r.armR.rotation.z = -0.05;
+      r.elbowL.rotation.x = -0.7; r.elbowR.rotation.x = -0.7;
+      return;
+    }
+
     var k = Math.min(1, this.speed / C.maxSpeed);
     this.animT += dt * (6 + k * 8);
 

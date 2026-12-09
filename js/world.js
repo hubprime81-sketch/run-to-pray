@@ -260,6 +260,8 @@
     this.distance = 0;
     this.nextSpawn = 30;
     this.patternIndex = 0;
+    this.spawnSerial = 0;
+    this.lastSpawn = null;
     this._buildRoad();
     this._buildPool();
     this._buildCity();
@@ -508,6 +510,18 @@
       if (this.isFair(cand, null)) { pattern = cand; break; }
     }
     if (!pattern) pattern = PATTERNS[0];
+
+    // which lane stays clear of hard blockers — coins go there
+    var freeLane = 1;
+    for (var l = 0; l < 3; l++) {
+      var blockedHere = false;
+      for (var pi = 0; pi < pattern.length; pi++) {
+        var pp = pattern[pi];
+        if (pp.lane === l && (pp.type === 'crates' || pp.type === 'car' || pp.type === 'bike')) blockedHere = true;
+      }
+      if (!blockedHere) { freeLane = l; break; }
+    }
+    this.lastSpawn = { serial: ++this.spawnSerial, free: freeLane };
 
     pattern.forEach(function (p) {
       var o = self._free(p.type);

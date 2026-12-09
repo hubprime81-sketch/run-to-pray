@@ -41,6 +41,7 @@
 اسحب يمين/شمال تغيّر الحارة، اسحب لفوق تنط، واسحب لتحت تزحلق.
 على الكيبورد: الأسهم أو WASD، والمسافة للنطة.</p>
     <button id="startBtn">ابدأ الجري</button>
+    <button id="levelsBtn" class="ghost">المستويات</button>
     <div class="hintline">الدرجة = المسافة بس. الصلاة مش نقاط.</div>
   </div>
 </div>
@@ -53,10 +54,30 @@
   </div>
 </div>
 
+<div id="levelCard" class="card">
+  <div class="cardBox">
+    <div class="brand">RUN TO PRAY</div>
+    <h2>اختار المستوى</h2>
+    <div id="levelList" class="levelList"></div>
+    <button id="closeLevels" class="ghost">رجوع</button>
+  </div>
+</div>
+
+<div id="winCard" class="card">
+  <div class="cardBox">
+    <h2 id="winTitle">وصلت</h2>
+    <p id="winText">تمام.</p>
+    <button id="nextBtn">المستوى اللي بعده</button>
+    <button id="againBtn" class="ghost">تاني</button>
+  </div>
+</div>
+
 <div id="foot">برايم هب · إلى الصلاة</div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="js/config.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/characters.js"></script>
 <script src="js/player.js"></script>
 <script src="js/world.js"></script>
 <script src="js/rewards.js"></script>

@@ -85,3 +85,10 @@ html,body{ margin:0; height:100%; overflow:hidden; background:#0b1a33;
   display: block; width: 92px; height: 4px; border-radius: 2px;
   background: #ffd54a; transform-origin: right center;
 }
+
+/* level select + victory */
+button.ghost { background: transparent; border: 1px solid rgba(255,255,255,.35); color: #f4efe2; }
+.levelList { display: grid; gap: 8px; margin: 12px 0; max-height: 46vh; overflow: auto; }
+.lvBtn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font: 600 14px/1.2 Tahoma, sans-serif; text-align: right; }
+.lvBtn b { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 50%; background: #d8b25e; color: #10203a; }
+.lvBtn.locked { opacity: .45; }

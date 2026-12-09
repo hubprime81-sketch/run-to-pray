@@ -18,7 +18,8 @@
         speedlines: $('speedlines'), flash: $('flash'),
         dash: $('dashBtn'), settings: $('settingsBtn'),
         panel: $('settingsPanel'), sens: $('sensRange'), sensVal: $('sensVal'),
-        closeSettings: $('closeSettings')
+        closeSettings: $('closeSettings'),
+        coins: $('coins'), powerChip: $('powerChip'), powerName: $('powerName'), powerBar: $('powerBar')
       };
       var saved = 34;
       try { saved = parseInt(localStorage.getItem('rtp-sensitivity'), 10) || 34; } catch (e) {}
@@ -44,6 +45,16 @@
     setScore: function (m) { if (el.score) el.score.textContent = String(Math.floor(m)); },
     setBest: function (m) { if (el.best) el.best.textContent = String(Math.floor(m)); },
     setFps: function (v) { if (el.fps) el.fps.textContent = String(v); },
+
+    setCoins: function (n) { if (el.coins) el.coins.textContent = String(n); },
+
+    setPower: function (label, frac) {
+      if (!el.powerChip) return;
+      if (!label) { el.powerChip.classList.remove('show'); return; }
+      el.powerChip.classList.add('show');
+      if (el.powerName) el.powerName.textContent = label;
+      if (el.powerBar) el.powerBar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, frac)).toFixed(3) + ')';
+    },
 
     setSpeedLines: function (on) {
       if (el.speedlines) el.speedlines.style.opacity = on ? '0.5' : '0';

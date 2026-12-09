@@ -75,10 +75,12 @@
     // The alley needs its brick / plaster / paving textures, so the city is built
     // only once they arrive. Until then the loop just renders the sunrise sky.
     initPowerFx();
+    UI.readyState(false);
     RTP.loadWorldTextures(function () {
       if (world) return;
       buildLevel(0);
       UI.showReady();
+      UI.readyState(true);
     });
 
     UI.init();
@@ -231,9 +233,10 @@
     }
     try { localStorage.setItem('rtp-coins', String(state.bank)); } catch (e2) {}
     if (L && L.arrival) {
-      UI.showVictory('وصلت المسجد', 'الحمد لله. المسجد قدامك — ادخل صلّي. الدرجة هنا مش نقاط.');
+      UI.showVictory('وصلت المسجد', 'الحمد لله. المسجد قدامك — ادخل صلّي. الدرجة هنا مش نقاط.', 'art/level6.jpg');
     } else {
-      UI.showVictory('خلصت المستوى', (L ? L.name : '') + ' — ' + Math.floor(world.distance) + ' متر. المستوى اللي بعده فتح.');
+      UI.showVictory('خلصت المستوى', (L ? L.name : '') + ' — ' + Math.floor(world.distance) + ' متر. المستوى اللي بعده فتح.',
+        'art/level' + (levelIndex + 1) + '.jpg');
     }
   }
 

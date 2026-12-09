@@ -172,3 +172,40 @@ button.ghost { background: transparent; border: 1px solid rgba(255,255,255,.35);
   background: linear-gradient(270deg, rgba(5,12,22,.62) 0%, rgba(5,12,22,.22) 55%, rgba(5,12,22,.02) 100%);
 }
 .lvBtn.artChar { align-items: flex-start; padding-top: 10px; }
+
+/* ---------- Part 10: pause, shop, achievements, audio controls ---------- */
+#pauseBtn{ position:fixed; top:calc(10px + env(safe-area-inset-top)); inset-inline-start:calc(50% + 30px);
+  width:38px; height:38px; border-radius:12px; z-index:4; cursor:pointer;
+  background:rgba(11,26,51,.62); border:1px solid rgba(217,180,90,.38); color:#e9e2d2;
+  font-size:15px; line-height:1; }
+#pauseBtn.hidden{ display:none; }
+.chip.heart b{ color:#ff8fb1; }
+.startRow{ display:flex; gap:10px; }
+.startRow button{ flex:1 1 0; }
+.startBtns button.small{ padding:12px; font-size:15px; }
+#pauseCard .muted, #shopCard .muted{ color:#b9c4d6; font-size:13px; margin:2px 0 10px; }
+
+/* settings panel: sliders + switch */
+#settingsPanel .spBox label{ display:block; margin-top:12px; font-size:14px; }
+#settingsPanel .spBox input[type=range]{ width:100%; margin-top:6px; accent-color:#d9b45a; }
+.swRow{ display:flex !important; align-items:center; justify-content:space-between; gap:10px; }
+.swRow input{ width:22px; height:22px; accent-color:#d9b45a; }
+
+/* shop + achievement rows */
+.shopBank{ text-align:center; color:#e6dcc6; font-size:13px; padding:2px 0 8px; }
+.shopBank b{ color:#ffd54a; font-size:16px; }
+.row{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px;
+  background:rgba(12,24,44,.72); border:1px solid rgba(217,180,90,.22); margin-bottom:8px; }
+.rowTxt{ display:flex; flex-direction:column; gap:2px; flex:1 1 auto; text-align:right; }
+.rowTxt b{ font-size:14px; color:#f4efe2; }
+.rowTxt .cnote{ font-size:11px; color:#a9b6c9; font-style:normal; }
+.row .tag{ font-style:normal; font-size:12px; color:#9fe6b0; white-space:nowrap; }
+.row.owned{ border-color:rgba(116,224,138,.45); }
+.row.ach.done{ border-color:rgba(116,224,138,.4); }
+.row .buy{ min-width:64px; padding:8px 10px; border-radius:11px; border:none; cursor:pointer;
+  font:700 14px/1 inherit; color:#12203a; background:linear-gradient(180deg,#f2d68c,#d9b45a); }
+.row .buy.poor{ opacity:.45; cursor:not-allowed; }
+
+/* the gear and the pause button sit side by side above the HUD, never overlapping */
+#settingsBtn{ inset-inline-start:auto; left:calc(50% - 44px); transform:none; }
+#pauseBtn{ inset-inline-start:auto; left:calc(50% + 6px); transform:none; }

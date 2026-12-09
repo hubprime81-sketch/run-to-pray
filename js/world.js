@@ -248,8 +248,10 @@
   }
 
   /* ---------------- world ---------------- */
-  function World(scene) {
+  function World(scene, level) {
     this.scene = scene;
+    this.level = level || (RTP.LEVELS && RTP.LEVELS[0]) || {};
+    var L = this.level;
     this.group = new T.Group();
     scene.add(this.group);
     this.obstacles = [];
@@ -269,6 +271,7 @@
   }
 
   World.prototype._buildRoad = function () {
+    var L = this.level || {};
     var tex = laneTexture();
     this.roadTex = tex;
     var road = new T.Mesh(new T.PlaneGeometry(7.4, 300),
@@ -278,7 +281,7 @@
     road.receiveShadow = true;
     this.group.add(road);
 
-    var sand = new T.Mesh(new T.PlaneGeometry(160, 300), mat(RTP.COLORS.sand, 1));
+    var sand = new T.Mesh(new T.PlaneGeometry(160, 300), mat(L.ground || RTP.COLORS.sand, 1));
     sand.rotation.x = -Math.PI / 2;
     sand.position.set(0, -0.05, -130);
     sand.receiveShadow = true;
@@ -287,7 +290,7 @@
     [-1, 1].forEach(function (sx) {
       var pav = cloneTex('paving', 3, 60);
       var walk = new T.Mesh(new T.BoxGeometry(3.2, 0.16, 300),
-        pav ? new T.MeshStandardMaterial({ map: pav, roughness: 0.95 }) : mat(RTP.COLORS.curb, 0.95));
+        pav ? new T.MeshStandardMaterial({ map: pav, roughness: 0.95 }) : mat(L.walk || RTP.COLORS.curb, 0.95));
       walk.position.set(sx * 5.2, 0.06, -130);
       walk.receiveShadow = true;
       this.group.add(walk);
@@ -332,6 +335,7 @@
 
   World.prototype._buildCity = function () {
     var self = this;
+    var L = this.level || {};
     var plain = mat(0xdcc7a6, 0.95);
 
     var variants = [facadeTexture(0, true), facadeTexture(1, true), facadeTexture(0, false), facadeTexture(1, false)];
@@ -346,18 +350,19 @@
     }
 
     for (var i = 0; i < 16; i++) {
-      var h = 8 + Math.random() * 13;
+      var h = (L.hMin || 8) + Math.random() * ((L.hMax || 21) - (L.hMin || 8));
       var w = 6 + Math.random() * 5;
       var d = 6 + Math.random() * 6;
       var side = i % 2 === 0 ? -1 : 1;
-      var b = new T.Mesh(new T.BoxGeometry(w, h, d), facadeMat(w, h, i % 3 !== 0));
-      b.position.set(side * (9.5 + Math.random() * 10), h / 2, -18 - i * 13);
+      var brickChance = (L.brick === undefined ? 0.6 : L.brick);
+      var b = new T.Mesh(new T.BoxGeometry(w, h, d), facadeMat(w, h, Math.random() < brickChance));
+      b.position.set(side * ((L.xMin || 9.5) + Math.random() * ((L.xMax || 19.5) - (L.xMin || 9.5))), h / 2, -18 - i * 13);
       b.receiveShadow = true; b.castShadow = true;
       this.group.add(b);
       this.buildings.push({ mesh: b, side: side, w: w, h: h, d: d });
 
       // shopfront: awning + Arabic sign, facing the road
-      if (i % 2 === 0) {
+      if (L.props && L.props.shops && i % 2 === 0) {
         var shop = new T.Group();
         var awning = new T.Mesh(new T.BoxGeometry(0.2, 0.1, 3.4), mat([0xb8452f, 0x1f6f54, 0x2b4b7d, 0x7a5a12][i % 4], 0.8));
         awning.position.set(side * (w / 2 + 0.55), 2.35, 0);
@@ -378,7 +383,7 @@
     }
 
     // street lamps
-    for (var l = 0; l < 10; l++) {
+    for (var l = 0; l < ((L.props && L.props.lamps === false) ? 0 : 10); l++) {
       var lamp = new T.Group();
       var pole = new T.Mesh(new T.CylinderGeometry(0.07, 0.09, 4.2, 8), mat(0x4b4b4b, 0.7));
       pole.position.y = 2.1; lamp.add(pole);
@@ -390,7 +395,7 @@
     }
 
     // parked cars and bikes on the sides
-    for (var v = 0; v < 8; v++) {
+    for (var v = 0; v < ((L.props && L.props.cars === false) ? 0 : 8); v++) {
       var isBike = v % 3 === 0;
       var veh = isBike ? makeBike() : makeCarObstacle([0x8a3b3b, 0xd9d5cc, 0x2f7d5e, 0x33363c][v % 4]);
       var vx = (v % 2 ? 1 : -1) * 5.6;
@@ -402,12 +407,67 @@
 
     // pedestrians on the sidewalks
     var shirts = [0x2b4b7d, 0x8a3b2f, 0x1f6f54, 0x4a2f5e, 0x7a5a12];
-    for (var p = 0; p < 8; p++) {
+    for (var p = 0; p < ((L.props && L.props.people === false) ? 0 : 8); p++) {
       var ped = makePedestrian(shirts[p % shirts.length]);
       var px = (p % 2 ? 1 : -1) * (5.2 + Math.random() * 0.8);
       ped.position.set(px, 0, -14 - p * 18);
       this.group.add(ped);
       this.people.push({ mesh: ped, dir: p % 2 ? 1 : -1, speed: 1.2 + Math.random() * 0.8, z0: -14 - p * 18 });
+    }
+
+    // trees (park level)
+    if (L.props && L.props.trees) {
+      for (var tr = 0; tr < 10; tr++) {
+        var tree = new T.Group();
+        var trunk = new T.Mesh(new T.CylinderGeometry(0.22, 0.3, 2.6, 8), mat(0x6b4a2c, 0.95));
+        trunk.position.y = 1.3; tree.add(trunk);
+        var crown = new T.Mesh(new T.SphereGeometry(1.7, 12, 10), mat(0x4f7d3a, 0.95));
+        crown.position.y = 3.4; crown.castShadow = true; tree.add(crown);
+        var crown2 = new T.Mesh(new T.SphereGeometry(1.2, 10, 8), mat(0x5e8f45, 0.95));
+        crown2.position.set(0.7, 4.2, 0.4); tree.add(crown2);
+        tree.position.set((tr % 2 ? 1 : -1) * (5.6 + Math.random() * 0.8), 0, -14 - tr * 16);
+        this.group.add(tree);
+        this.props.push({ mesh: tree, offset: -14 - tr * 16, span: 160 });
+      }
+    }
+
+    // market stalls (souk level)
+    if (L.props && L.props.stalls) {
+      for (var st = 0; st < 10; st++) {
+        var stall = new T.Group();
+        var table = new T.Mesh(new T.BoxGeometry(2.4, 0.18, 1.6), mat(0x8a6a45, 0.9));
+        table.position.y = 0.9; stall.add(table);
+        var canopy = new T.Mesh(new T.BoxGeometry(2.7, 0.12, 2.0),
+          mat([0xb8452f, 0x1f6f54, 0x2b4b7d, 0xd8a12a][st % 4], 0.85));
+        canopy.position.y = 2.35; canopy.castShadow = true; stall.add(canopy);
+        [[-1.1, -0.7], [1.1, -0.7], [-1.1, 0.7], [1.1, 0.7]].forEach(function (leg) {
+          var p2 = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 2.3, 6), mat(0x5a4632, 0.9));
+          p2.position.set(leg[0], 1.15, leg[1]); stall.add(p2);
+        });
+        for (var bx = 0; bx < 4; bx++) {
+          var crate = new T.Mesh(new T.BoxGeometry(0.5, 0.35, 0.5), mat(0xc9a26b, 0.95));
+          crate.position.set(-0.8 + bx * 0.55, 1.2, 0.1); stall.add(crate);
+        }
+        stall.position.set((st % 2 ? 1 : -1) * (4.6 + Math.random() * 0.5), 0, -12 - st * 14);
+        this.group.add(stall);
+        this.props.push({ mesh: stall, offset: -12 - st * 14, span: 140 });
+      }
+    }
+
+    // stone arches across the old alley
+    if (L.props && L.props.arches) {
+      for (var ar = 0; ar < 6; ar++) {
+        var arch = new T.Group();
+        var ring = new T.Mesh(new T.TorusGeometry(3.9, 0.42, 8, 16, Math.PI), mat(0xc2ab89, 0.95));
+        ring.position.y = 3.6; ring.castShadow = true; arch.add(ring);
+        [[-3.9, 0], [3.9, 0]].forEach(function (pp2) {
+          var pil = new T.Mesh(new T.BoxGeometry(0.8, 3.6, 0.9), mat(0xc2ab89, 0.95));
+          pil.position.set(pp2[0], 1.8, 0); arch.add(pil);
+        });
+        arch.position.set(0, 0, -30 - ar * 34);
+        this.group.add(arch);
+        this.props.push({ mesh: arch, offset: -30 - ar * 34, span: 204 });
+      }
     }
 
     // mosque at the end of the alley — the destination. Its materials ignore the
@@ -503,6 +563,10 @@
   };
 
   World.prototype.spawnPattern = function () {
+    if (this.level && this.level.noObstacles) {
+      this.lastSpawn = { serial: ++this.spawnSerial, free: 1 };
+      return [];
+    }
     var self = this;
     var tries = 0, pattern = null;
     while (tries++ < 8) {
@@ -558,7 +622,8 @@
     this.nextSpawn -= move;
     if (this.nextSpawn <= 0) {
       this.spawnPattern();
-      this.nextSpawn = C.patternMinGap + Math.random() * (C.patternMaxGap - C.patternMinGap);
+      var gs = this.level && this.level.gapScale ? this.level.gapScale : 1;
+      this.nextSpawn = (C.patternMinGap + Math.random() * (C.patternMaxGap - C.patternMinGap)) * gs;
     }
 
     for (i = 0; i < this.buildings.length; i++) {

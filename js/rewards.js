@@ -14,7 +14,7 @@
     multiplier: { dur: 10, color: 0xffd54a, label: 'مضاعف' }
   };
 
-  var COIN_N = 48, POWER_N = 4;
+  var COIN_N = 48, POWER_N = 4, HEART_N = 3;
 
   function setTHREE(THREE) { T = THREE; }
 
@@ -34,6 +34,21 @@
     g.add(core);
     var halo = new T.Mesh(new T.TorusGeometry(0.42, 0.035, 6, 18),
       new T.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.8 }));
+    halo.rotation.x = Math.PI / 2;
+    g.add(halo);
+    g.userData = { core: core, halo: halo };
+    return g;
+  }
+
+  // a dhikr heart: the one pickup that plays the user's own istighfar recording
+  function heartMesh() {
+    var g = new T.Group();
+    var core = new T.Mesh(new T.IcosahedronGeometry(0.3, 0),
+      new T.MeshStandardMaterial({ color: 0xff8fb1, emissive: 0xd6336b, emissiveIntensity: 0.7,
+        metalness: 0.2, roughness: 0.4 }));
+    g.add(core);
+    var halo = new T.Mesh(new T.TorusGeometry(0.46, 0.03, 6, 20),
+      new T.MeshBasicMaterial({ color: 0xffd6e4, transparent: true, opacity: 0.85 }));
     halo.rotation.x = Math.PI / 2;
     g.add(halo);
     g.userData = { core: core, halo: halo };
@@ -63,6 +78,14 @@
       this.powers.push({ mesh: g2, active: false, x: 0, z: 0, key: keys[j % keys.length] });
     }
 
+    this.hearts = [];
+    for (var k = 0; k < HEART_N; k++) {
+      var hm = heartMesh();
+      hm.visible = false;
+      this.group.add(hm);
+      this.hearts.push({ mesh: hm, active: false, x: 0, z: 0, spin: 0 });
+    }
+
     this.t = 0;
     this.reset();
   }
@@ -70,6 +93,7 @@
   Rewards.prototype.reset = function () {
     for (var i = 0; i < this.coins.length; i++) { this.coins[i].active = false; this.coins[i].mesh.visible = false; }
     for (var j = 0; j < this.powers.length; j++) { this.powers[j].active = false; this.powers[j].mesh.visible = false; }
+    for (var k = 0; k < this.hearts.length; k++) { this.hearts[k].active = false; this.hearts[k].mesh.visible = false; }
   };
 
   Rewards.prototype._freeCoin = function () {
@@ -115,7 +139,23 @@
     return key;
   };
 
-  /* cb({type:'coin'|'power', value, key}) */
+  Rewards.prototype._freeHeart = function () {
+    for (var i = 0; i < this.hearts.length; i++) if (!this.hearts[i].active) return this.hearts[i];
+    return null;
+  };
+
+  Rewards.prototype.spawnHeart = function (lane, z) {
+    var h = this._freeHeart();
+    if (!h) return null;
+    h.active = true;
+    h.x = C.lanes[lane];
+    h.z = z;
+    h.mesh.position.set(h.x, 1.0, h.z);
+    h.mesh.visible = true;
+    return true;
+  };
+
+  /* cb({type:'coin'|'power'|'heart', value, key}) */
   Rewards.prototype.update = function (dt, speed, player, magnet, cb) {
     var move = speed * dt;
     this.t += dt;
@@ -156,6 +196,22 @@
         continue;
       }
       if (p.z > C.despawnZ) { p.active = false; p.mesh.visible = false; }
+    }
+
+    for (i = 0; i < this.hearts.length; i++) {
+      var h = this.hearts[i];
+      if (!h.active) continue;
+      h.spin += dt * 2.4;
+      h.z += move;
+      h.mesh.position.z = h.z;
+      h.mesh.rotation.y += dt * 1.6;
+      h.mesh.position.y = 1.0 + Math.sin(this.t * 3 + i) * 0.08;
+      if (Math.abs(h.z) < 1.2 && Math.abs(h.x - player.x) < 1.05 && player.y < 2.0) {
+        h.active = false; h.mesh.visible = false;
+        if (cb) cb({ type: 'heart' });
+        continue;
+      }
+      if (h.z > C.despawnZ) { h.active = false; h.mesh.visible = false; }
     }
   };
 

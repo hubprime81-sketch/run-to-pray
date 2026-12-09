@@ -92,8 +92,10 @@
       el.charList.innerHTML = '';
       list.forEach(function (c) {
         var b = document.createElement('button');
-        b.className = 'lvBtn' + (c.key === current ? ' picked' : '');
-        b.innerHTML = '<b>' + (c.key === current ? '✓' : '•') + '</b><span>' + c.name + '<i class="cnote">' + c.note + '</i></span>';
+        b.className = 'lvBtn artChar' + (c.key === current ? ' picked' : '');
+        b.style.backgroundImage = "url('art/" + c.key + ".jpg')";
+        b.innerHTML = '<i class="lvScrim"></i><b>' + (c.key === current ? '✓' : '•') + '</b>' +
+          '<span>' + c.name + '<i class="cnote">' + c.note + '</i></span>';
         b.addEventListener('click', function () { onPick(c.key); });
         el.charList.appendChild(b);
       });
@@ -104,18 +106,26 @@
       el.levelList.innerHTML = '';
       levels.forEach(function (lv, i) {
         var b = document.createElement('button');
-        b.className = 'lvBtn' + (i > unlocked ? ' locked' : '');
-        b.innerHTML = '<b>' + (i + 1) + '</b><span>' + lv.name + '</span>';
+        b.className = 'lvBtn artLv' + (i > unlocked ? ' locked' : '');
+        b.style.backgroundImage = "url('art/level" + (i + 1) + ".jpg')";
+        b.innerHTML = '<i class="lvScrim"></i><b>' + (i + 1) + '</b>' +
+          '<span>' + lv.name + '<i class="cnote">' + (lv.sub || '') + '</i></span>' +
+          (i > unlocked ? '<i class="lock">🔒</i>' : '');
         if (i > unlocked) b.disabled = true;
         else b.addEventListener('click', function () { onPick(i); });
         el.levelList.appendChild(b);
       });
     },
 
-    showVictory: function (title, text) {
+    showVictory: function (title, text, art) {
       if (el.winTitle) el.winTitle.textContent = title;
       if (el.winText) el.winText.textContent = text;
+      if (el.win && art) el.win.style.backgroundImage = "url('" + art + "')";
       if (el.win) el.win.classList.add('show');
+    },
+
+    readyState: function (on) {
+      if (el.start) { el.start.disabled = !on; el.start.textContent = on ? 'ابدأ الجري' : 'بنجهز الحارة…'; }
     },
 
     showLose: function (title, text) {
